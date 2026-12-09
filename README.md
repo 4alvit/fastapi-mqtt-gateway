@@ -127,8 +127,16 @@ pip install -e ".[dev]"
 docker run -d -p 1883:1883 -p 9001:9001 eclipse-mosquitto:2.0
 
 # Run gateway
-uvicorn fastapi_mqtt_gateway.main:app --reload --host 0.0.0.0 --port 8000
+uvicorn fastapi_mqtt_gateway.main:app --reload --host 0.0.0.0 --port 8000 --ws wsproto --ws-per-message-deflate false
 ```
+
+Keep `--ws wsproto --ws-per-message-deflate false` in custom launch commands. The container uses this transport too:
+it accumulates fragmented payloads without retaining an unbounded list of empty
+fragments. Uvicorn's `--ws-max-size` still bounds each message (16 MiB by default);
+the gateway applies its own authentication and MQTT payload limits afterward.
+Optional WebSocket compression is disabled to preserve fragmented UTF-8 messages
+when control frames interleave; clients negotiate ordinary uncompressed messages.
+See [transport security](docs/security-assurance.md#websocket-transport).
 
 ## Configuration
 
@@ -196,6 +204,22 @@ curl -X POST http://localhost:8000/mqtt/retained \
   -d '{"topic": "gateway/sensors/temp"}'
 ```
 
+### Topic statistics
+
+`GET /mqtt/topics` lists active subscriptions; `GET /mqtt/topics/{topic}` returns
+statistics for an exact subscribed topic. Each received packet updates its count
+and last message, including the actual MQTT QoS, retain flag, and Unix timestamp
+in seconds. Counts describe received deliveries, including possible duplicates;
+they are not a durable history. Payloads use UTF-8 with replacement for invalid
+bytes, as in WebSocket streaming.
+
+The cache retains at most `MQTT_QUEUE_SIZE` concrete topics (default 256), evicting
+the least recently updated topic when full. A topic's count starts again after
+eviction or application restart. Only topics allowed by the configured ACL and
+packets within `MAX_MESSAGE_BYTES` enter this cache. Wildcard subscriptions remain
+filters rather than aggregate counters; use an exact subscription to inspect a
+concrete topic's cached statistics.
+
 ### WebSocket Streaming
 
 ```javascript
@@ -215,6 +239,13 @@ Browser clients must send the authentication frame within five seconds. No MQTT
 subscription or data delivery occurs before authentication. Tokens are never
 accepted in URLs. Streams close when the token expires; obtain a fresh token and
 reconnect. A `ready` frame confirms that subscriptions have been registered.
+
+Each data frame includes the received packet's `qos` and `retain` values, with a
+Unix `timestamp` in seconds. These describe the broker's actual delivery,
+including retained replay. WebSocket subscriptions request QoS 0, but another
+consumer such as a REST subscription can raise the shared subscription's QoS;
+the stream preserves the received value. Payloads use UTF-8 with replacement for
+invalid bytes.
 
 ACL rules apply to REST and WebSocket operations. A subscription must fit wholly
 inside one allowed filter and must not overlap a blocked filter. For example,
