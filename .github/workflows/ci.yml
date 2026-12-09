@@ -4,44 +4,43 @@ permissions:
 jobs:
   ci:
     name: CI
+    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/runner-ladder.yml@ad82740f3fa022fac8ba3733bc3a0c97f91cf269
+    permissions:
+      contents: read
+      actions: write
+    with:
+      gate-name: CI
+      python-version: "3.12"
+      uv-version: "0.13.4"
+      suite-command: |
+        bash scripts/ci.sh
+      suite-timeout-minutes: 25
+  transport-compatibility:
+    name: TLS and WebSocket (Python ${{ matrix.python }})
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.14']
     runs-on: ${{ fromJSON((vars.CI_RUNNER_MODE == 'self-hosted' || vars.CI_RUNNER_MODE == 'k3s') && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (contains(fromJSON('["push","schedule","workflow_dispatch"]'), github.event_name) && github.ref == format('refs/heads/{0}', github.event.repository.default_branch))) && (vars.CI_RUNNER_LABELS || '[]') || '["ubuntu-latest"]') }}
-    timeout-minutes: 25
-    steps:
-      - name: Harden the runner (Audit all outbound calls)
-        uses: step-security/harden-runner@ccd8616d44fd3846e67624a50d5aad6d37bf2d25 # v2.22.1
-        with:
-          egress-policy: audit
-
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
-        with:
-          python-version: '3.12'
-      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884
-        with:
-          version: 0.12.18
-      - run: bash scripts/ci.sh
-  tls-python-311:
-    name: TLS policy (Python 3.11)
-    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: step-security/harden-runner@ccd8616d44fd3846e67624a50d5aad6d37bf2d25 # v2.22.1
+      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: audit
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.11'
-      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884
+          python-version: ${{ matrix.python }}
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: 0.12.18
-      - name: Install the locked profile and test actual TLS clients
+          version: 0.13.4
+      - name: Install the locked profile and test actual TLS and WebSocket clients
         env:
-          UV_PYTHON: '3.11'
+          UV_PYTHON: ${{ matrix.python }}
         run: |
           uv sync --locked --all-extras
-          uv run --locked pytest tests/test_tls_policy.py tests/test_mqtt_tls.py
+          uv run --locked pytest tests/test_tls_policy.py tests/test_mqtt_tls.py tests/test_websocket_transport.py
 'on':
   workflow_call: {}

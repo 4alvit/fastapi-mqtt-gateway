@@ -4,32 +4,29 @@ name: Release security
   workflow_call: {}
 permissions:
   contents: read
+
+# One definition, four providers. The shared ladder runs this
+# repository's own suite on whichever tier can start it, in the order
+# run.cloud -> GitHub-hosted -> Blacksmith -> self-hosted ARC, so a single
+# run fails over instead of failing. The suite command and its preparation
+# are copied from the job this replaces; only the provider order moved.
 jobs:
   security:
-    runs-on: ${{ fromJSON((vars.CI_RUNNER_MODE == 'self-hosted' || vars.CI_RUNNER_MODE == 'k3s') && (contains(fromJSON('["push","schedule","workflow_dispatch"]'), github.event_name) && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)) && (vars.CI_RUNNER_RELEASE_LABELS || '[]') || '["ubuntu-latest"]') }}
-    timeout-minutes: 15
-    steps:
-      - name: Harden the runner (Audit all outbound calls)
-        uses: step-security/harden-runner@ccd8616d44fd3846e67624a50d5aad6d37bf2d25 # v2.22.1
-        with:
-          egress-policy: audit
-
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
-        with:
-          python-version: '3.12'
-      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884
-        with:
-          version: 0.12.18
-      - name: Verify Bandit directory discovery
-        run: uvx --python 3.12 --from bandit==1.8.6 python -m unittest discover -s .github/security-tests -p test_bandit_discovery.py -v
-      - run: bash scripts/ci.sh bandit
-      - name: Block high and critical dependencies, secrets and misconfiguration
-        uses: aquasecurity/trivy-action@c03d123cb480c08c69b054af418ea5e69fe6e57e
-        with:
-          scan-type: fs
-          scan-ref: .
-          scanners: vuln,secret,misconfig
-          severity: HIGH,CRITICAL
-          exit-code: '1'
-          skip-dirs: .git,.venv,.venv-ci,release-dist,dist,build
+    name: security
+    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/runner-ladder.yml@bcc15f9f60d06a24a18ade0d1b2c5bf609248a4a
+    permissions:
+      contents: read
+      actions: write
+    with:
+      gate-name: security
+      python-version: "3.12"
+      uv-version: "0.13.4"
+      # The scan the replaced job ran before its suite.
+      trivy-scan: true
+      # What the replaced job installed before running the suite.
+      setup-command: |
+        # Verify Bandit directory discovery
+        uvx --python 3.12 --from bandit==1.8.6 python -m unittest discover -s .github/security-tests -p test_bandit_discovery.py -v
+      suite-command: |
+        bash scripts/ci.sh bandit
+      suite-timeout-minutes: 15
