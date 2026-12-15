@@ -78,7 +78,6 @@ class ProjectVersioningTest(unittest.TestCase):
             [
                 sys.executable,
                 str(self.root / "scripts/apply_release_plan.py"),
-                
                 "--root",
                 str(self.root),
                 "--plan",
