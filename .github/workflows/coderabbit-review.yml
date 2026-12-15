@@ -15,7 +15,7 @@ permissions: {}
 jobs:
   request-review:
     if: github.event.repository.private == false
-    uses: ./.github/workflows/toolkit-coderabbit-review-reusable-2cdf603f9933740252f038af4218c2a2547aa6a3.yml                         # main
+    uses: ./.github/workflows/toolkit-coderabbit-review-reusable-77d823a3eda35079a04e906048456cbac68c8417.yml                                                 # main
     with:
       pull-request-number: ${{ inputs.pull-request-number || '' }}
     secrets:
