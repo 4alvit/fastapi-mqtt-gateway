@@ -507,7 +507,7 @@ wheels = [
 
 [[package]]
 name = "fastapi-mqtt-gateway"
-version = "0.1.12"
+version = "0.0.0+state"
 source = { editable = "." }
 dependencies = [
     { name = "anyio" },
