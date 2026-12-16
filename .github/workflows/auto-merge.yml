@@ -24,7 +24,7 @@ jobs:
     if: >-
       (github.event.action != 'edited' || github.event.changes.base) &&
       contains(fromJSON('["4alvit","californiantiramisu","dependabot[bot]","renovate[bot]"]'), github.event.pull_request.user.login)
-    uses: ./.github/workflows/toolkit-auto-merge-3eae04fdf902899e3eecfd9a89d7f0a29a391e65.yml                                                                                                                                                                                                                                                                         # main
+    uses: ./.github/workflows/toolkit-auto-merge-eeffa16f620f4a40ba24f3b8ecfacf6270cd59c4.yml
     with:
       native-auto-merge: true
       required-status-checks: CodeQL
