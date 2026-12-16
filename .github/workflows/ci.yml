@@ -4,7 +4,7 @@ permissions:
 jobs:
   ci:
     name: CI
-    uses: ./.github/workflows/toolkit-runner-ladder-e75606cdbee96502778ad9d3fc5ab7ada82239df.yml
+    uses: ./.github/workflows/toolkit-runner-ladder-3eae04fdf902899e3eecfd9a89d7f0a29a391e65.yml
     permissions:
       contents: read
       actions: write
