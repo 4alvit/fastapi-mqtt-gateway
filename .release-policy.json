@@ -74,13 +74,13 @@
         "value": "package"
       }
     ],
-    "toolkit_revision": "77718448c314f311052c10aed5e408f6affe5fe6",
+    "toolkit_revision": "4ca9fd7be6ebb96a1dc3f5a26e1e6f0f325b612f",
     "required_build_receipts": [
       "release-inputs-package.json"
     ]
   },
   "fuzzing": {
-    "toolkit_ref": "77718448c314f311052c10aed5e408f6affe5fe6"
+    "toolkit_ref": "4ca9fd7be6ebb96a1dc3f5a26e1e6f0f325b612f"
   },
   "change_scope": {
     "documentation_paths": [
