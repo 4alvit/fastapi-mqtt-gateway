@@ -13,7 +13,7 @@ permissions:
 jobs:
   security:
     name: security
-    uses: ./.github/workflows/toolkit-runner-ladder-193c1c9831c7cdc5481c5a87b1ba246e92e90fa5.yml
+    uses: ./.github/workflows/toolkit-runner-ladder-4f9519d22d01dfb70ff124b69a29efdf4619c416.yml
     permissions:
       contents: read
       actions: write
